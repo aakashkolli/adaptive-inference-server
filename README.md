@@ -10,7 +10,7 @@ Static batch sizes waste GPU capacity at low traffic and violate latency SLOs at
 
 A PID controller adjusts batch size based on the observed p99 latency, updating decisions continuously as load changes. A traffic analyzer monitors request patterns using an exponential moving average of arrival rate combined with coefficient of variation to detect burstiness. These signals drive precision selection across 3 model variants (INT8 is used during low traffic to minimize cost, FP16 handles steady load, and FP32 is reserved for burst conditions where stability and accuracy matter more). Model transitions are hitless, so in-flight requests continue without interruption during swaps.
 
-### Key Challenges & Solutions**
+### Key Challenges & Solutions
 
 **Stable control under bursty traffic (PID anti-windup)**
 
