@@ -1,0 +1,11 @@
+onnxruntime==1.25.1
+optimum==1.23.3
+transformers==4.44.2
+grpcio==1.66.2
+grpcio-tools==1.66.2
+prometheus-client==0.21.0
+opentelemetry-sdk==1.26.0
+opentelemetry-exporter-prometheus==0.47b0
+pytest==8.3.3
+pytest-benchmark==4.0.0
+numpy

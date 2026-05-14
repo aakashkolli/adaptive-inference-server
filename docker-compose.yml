@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "8080:8080"   # HTTP inference endpoint
+      - "9090:9090"   # Prometheus metrics scrape endpoint
+    environment:
+      - EXECUTOR_ADDR=executor:50051
+      - HTTP_ADDR=:8080
+      - METRICS_ADDR=:9090
+    depends_on:
+      executor:
+        condition: service_healthy
+    restart: unless-stopped
+
+  executor:
+    build: ./executor
+    ports:
+      - "50051:50051"  # gRPC inference
+      - "8001:8001"    # executor Prometheus metrics (future)
+    environment:
+      - MODEL_DIR=/models
+      - GRPC_ADDR=[::]:50051
+      - GRPC_WORKERS=4
+      - HW_PEAK_FLOPS_GFLOPS=14000
+      - HW_PEAK_BW_GBPS=900
+    volumes:
+      - model_cache:/models
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import grpc; ch=grpc.insecure_channel('localhost:50051'); ch.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s   # allow time for model loading
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9091:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboard.json:/var/lib/grafana/dashboards/adaptive-inference.json:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  model_cache:
+    driver: local

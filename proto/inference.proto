@@ -1,0 +1,40 @@
+syntax = "proto3";
+package inference;
+option go_package = "github.com/aakashkolli/adaptive-inference-server/gateway/proto";
+
+service InferenceService {
+    rpc BatchInfer(BatchInferenceRequest) returns (BatchInferenceResponse);
+}
+
+message BatchInferenceRequest {
+    repeated InferenceRequest requests = 1;
+    string model_variant = 2;  // "fp32" | "fp16" | "int8"
+}
+
+message InferenceRequest {
+    string request_id = 1;
+    string text = 2;
+    int32  priority = 3;  // 0=normal, 1=high
+}
+
+message BatchInferenceResponse {
+    repeated InferenceResult results = 1;
+    HardwareMetrics hw_metrics = 2;
+    float inference_latency_ms = 3;
+}
+
+message InferenceResult {
+    string request_id = 1;
+    repeated float logits = 2;
+    string predicted_class = 3;
+    float confidence = 4;
+}
+
+message HardwareMetrics {
+    float memory_bandwidth_gbps = 1;
+    float compute_utilization_pct = 2;
+    float arithmetic_intensity = 3;
+    string roofline_region = 4;
+    float relative_memory_pressure = 5;
+    float memory_bandwidth_utilization_pct = 6;
+}
