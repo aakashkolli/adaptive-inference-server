@@ -62,18 +62,19 @@ flowchart TD
     PROM --> GRAF[(Grafana<br>:3000)]
 ```
 
-## System Components
+## Components
 
-| Component        | Language                           Role                                                                        |
-|------------------|-----------------------------------|----------------------------------------------------------------------------|
-| Go Gateway       | Go 1.26                           | HTTP server, adaptive batcher, PID loop, traffic analysis, model switching |
-| Python Executor  | Python 3.12 + ONNX Runtime        | gRPC inference, hardware metrics, multi-precision model registry           |
-| PID Controller   | Go                                | Adjusts batch size targeting p99 SLO with anti-windup integral clamping    |
-| Latency Tracker  | Go                                | Sliding-window p99/p95/p50 from real requests; feeds PID feedback          |
-| Model Switcher   | Go                                | 5-step hitless switch state machine with GPU memory accounting             |
-| Traffic Analyzer | Go                                | EMA request rate + CoV burstiness -> LOW/STEADY/BURST regime               |
-| Shadow Router    | Go                                | A/B async inference comparison at configurable sample rate                 |
-| Observability    | Prometheus + Grafana              | 15+ metrics: roofline, cost model, PID state, batch efficiency             |
+| Component        | Language / Stack           | Role                                                                                                         |
+| ---------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Go Gateway       | Go 1.26                    | HTTP server, adaptive batching, PID control loop, traffic analysis, and model switching                      |
+| Python Executor  | Python 3.12 + ONNX Runtime | gRPC inference service, hardware metrics collection, and multi-precision model registry                      |
+| PID Controller   | Go                         | Dynamically adjusts batch size to maintain p99 latency SLOs using anti-windup integral clamping              |
+| Latency Tracker  | Go                         | Computes sliding-window p50/p95/p99 latency metrics from live requests for PID feedback                      |
+| Model Switcher   | Go                         | Performs hitless 5-stage model transitions with GPU memory accounting                                        |
+| Traffic Analyzer | Go                         | Uses EMA request rate and coefficient-of-variation burst analysis to classify LOW, STEADY, and BURST regimes |
+| Shadow Router    | Go                         | Executes asynchronous A/B inference comparisons at configurable sampling rates                               |
+| Observability    | Prometheus + Grafana       | Exposes 15+ metrics including roofline utilization, cost modeling, PID state, and batch efficiency           |
+
 
 ## PID Tuning Rationale
 
